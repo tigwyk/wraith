@@ -1304,14 +1304,6 @@ impl App {
                 }
                 WM_SETTINGCHANGE => {
                     self.motion.on = crate::window::animations_enabled();
-                    // An installer changed PATH (or another variable): new shells get it, as in Windows Terminal.
-                    if lparam.0 != 0
-                        && unsafe { PCWSTR(lparam.0 as *const u16).to_string() }.is_ok_and(|s| s == "Environment")
-                        && let Some(fresh) = registry_env()
-                    {
-                        self.spawn_ctx.env = merge_env(&self.spawn_ctx.env, fresh);
-                        tracing::info!("environment reloaded from the registry");
-                    }
                 }
                 WM_CAPTURECHANGED => {
                     if self.view.dragging_tab() {
