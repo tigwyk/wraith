@@ -215,6 +215,7 @@ pub fn apply(c: &mut Config, key: &str, value: &str) -> Result<(), String> {
             "mouse" => Ok(QuickScreen::Mouse),
             _ => Err(bad(v)),
         }),
+        "quick-terminal" => set!(quick_terminal, boolean),
         "quick-terminal-autohide" => set!(quick_terminal_autohide, boolean),
         "quick-terminal-animation-duration" => set!(quick_terminal_animation_duration, |v: &str| num(v)
             .filter(|n| (0.0..=1.0).contains(n))

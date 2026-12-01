@@ -108,6 +108,8 @@ pub struct Config {
     pub image_storage_limit: u64,
     /// `keybind = global:<trigger>=toggle_quick_terminal` (quick-terminal spec §2); `None` turns it off.
     pub quick_terminal_hotkey: Option<Trigger>,
+    /// `quick-terminal = false` turns the quick terminal off whatever the hotkey lines say.
+    pub quick_terminal: bool,
     pub quick_terminal_position: QuickPosition,
     pub quick_terminal_size: QuickSize,
     pub quick_terminal_screen: QuickScreen,
@@ -251,6 +253,7 @@ impl Default for Config {
             unfocused_split_opacity: 0.85,
             image_storage_limit: 320 * 1024 * 1024,
             quick_terminal_hotkey: Some(keybind::parse_global("super+backquote=toggle_quick_terminal").expect("default hotkey").0),
+            quick_terminal: true,
             quick_terminal_position: QuickPosition::Top,
             quick_terminal_size: QuickSize { primary: Dim::Percent(40.0), secondary: None },
             quick_terminal_screen: QuickScreen::Main,
@@ -353,6 +356,10 @@ pub fn parse_str(src: &str, file: &Path, themes_dir: &Path) -> (Config, Vec<Diag
         if let Err(message) = keys::apply(&mut c, &e.key, &e.value) {
             diags.push(Diagnostic { file: e.file.clone(), line: e.line, message });
         }
+    }
+    // After every line, so `quick-terminal = false` wins over a later `keybind = global:...`.
+    if !c.quick_terminal {
+        c.quick_terminal_hotkey = None;
     }
     (c, diags)
 }

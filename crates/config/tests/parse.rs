@@ -391,6 +391,8 @@ fn global_keybind_sets_the_hotkey() {
     assert_eq!(c.quick_terminal_hotkey, Some(Trigger { mods: Mods(Mods::CTRL | Mods::SHIFT), key: TriggerKey::Named("f12".into()) }));
     assert_eq!(load_str("keybind = global:super+backquote=unbind\n").quick_terminal_hotkey, None);
     assert_eq!(load_str("keybind = clear\n").quick_terminal_hotkey, None);
+    assert_eq!(load_str("quick-terminal = false\nkeybind = global:ctrl+shift+f12=toggle_quick_terminal\n").quick_terminal_hotkey, None, "the switch wins over any line order");
+    assert!(load_str("quick-terminal = true\n").quick_terminal_hotkey.is_some());
     assert!(load_str("keybind = clear\nkeybind =\n").quick_terminal_hotkey.is_some(), "an empty keybind restores the defaults");
     let (_, d) = load_with_diags("keybind = global:ctrl+a=new_tab");
     assert!(d.iter().any(|d| d.message.contains("toggle_quick_terminal")), "{d:?}");

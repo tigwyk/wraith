@@ -65,7 +65,7 @@ const fn row(key: &'static str, label: &'static str, page: Page, kind: Kind, get
     Setting { key, label, page, which: Which::Last, kind, get }
 }
 
-static SETTINGS: [Setting; 22] = [
+static SETTINGS: [Setting; 23] = [
     row("theme", "Theme", Appearance, Kind::List(ListSource::Themes), |c| c.theme.clone().unwrap_or_default()),
     Setting {
         key: "font-family",
@@ -123,6 +123,7 @@ static SETTINGS: [Setting; 22] = [
         |c| c.scrollback_limit.to_string(),
     ),
     row("sidebar-visible", "Show sidebar", Behaviour, Kind::Toggle, |c| on_off(c.sidebar_visible)),
+    row("quick-terminal", "Quick terminal", Behaviour, Kind::Toggle, |c| on_off(c.quick_terminal)),
     row("quick-terminal-position", "Quick terminal position", Behaviour, Kind::Choice(&[("top", "Top"), ("bottom", "Bottom")]), |c| {
         (if c.quick_terminal_position == QuickPosition::Bottom { "bottom" } else { "top" }).into()
     }),

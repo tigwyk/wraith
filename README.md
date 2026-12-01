@@ -115,6 +115,7 @@ The keys are Ghostty's:
 
 | Key | Default | Values |
 | --- | --- | --- |
+| `quick-terminal` (Wraith only; also in Settings) | `true` | `false` turns the quick terminal off |
 | `keybind = global:<key>=toggle_quick_terminal` | `global:super+backquote=toggle_quick_terminal` | Any key; `global:super+backquote=unbind` turns it off |
 | `quick-terminal-position` | `top` | `top`, `bottom` |
 | `quick-terminal-size` | `40%` | `40%`, `300px`, or `50%,800px` (height, then width) |
