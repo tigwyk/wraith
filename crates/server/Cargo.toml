@@ -6,7 +6,7 @@ license.workspace = true
 
 [dependencies]
 libghostty-vt.workspace = true
-windows = { workspace = true, features = ["Wdk_System_Threading", "Win32_System_SystemInformation"] }
+windows = { workspace = true, features = ["Wdk_System_Threading", "Win32_System_SystemInformation", "Win32_System_Environment"] }
 regex = "1"
 wraith-proto.workspace = true
 wraith-agent.workspace = true

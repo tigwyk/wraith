@@ -338,6 +338,38 @@ fn raw(h: &OwnedHandle) -> HANDLE {
     HANDLE(h.as_raw_handle())
 }
 
+/// The user's and the system's variables as the registry has them now (what Explorer gives a new program).
+pub fn registry_env() -> Option<Vec<(String, String)>> {
+    use windows::Win32::Security::TOKEN_QUERY;
+    use windows::Win32::System::Environment::{CreateEnvironmentBlock, DestroyEnvironmentBlock};
+    use windows::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
+    unsafe {
+        let mut token = HANDLE::default();
+        OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut token).ok()?;
+        let mut block = std::ptr::null_mut();
+        let made = CreateEnvironmentBlock(&mut block, Some(token), false);
+        let _ = CloseHandle(token);
+        made.ok()?;
+        // NAME=value strings, each NUL-terminated, the block ending with an empty one.
+        let mut vars = Vec::new();
+        let mut p = block as *const u16;
+        loop {
+            let len = (0..).take_while(|&i| *p.add(i) != 0).count();
+            if len == 0 {
+                break;
+            }
+            let s = String::from_utf16_lossy(std::slice::from_raw_parts(p, len));
+            // Hidden per-drive entries (`=C:=C:\...`) start with '='; skip them.
+            if let Some((k, v)) = s.split_once('=').filter(|(k, _)| !k.is_empty()) {
+                vars.push((k.to_string(), v.to_string()));
+            }
+            p = p.add(len + 1);
+        }
+        let _ = DestroyEnvironmentBlock(block);
+        Some(vars)
+    }
+}
+
 /// Current environment with `overrides` applied, as a sorted UTF-16 block.
 fn env_block(overrides: &[(String, String)]) -> Vec<u16> {
     let mut vars: Vec<(String, String)> = std::env::vars()
