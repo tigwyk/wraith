@@ -440,7 +440,9 @@ impl Model {
                     // The last cwd may be a WSL path (its cmdline has its own --cd) or since deleted:
                     // CreateProcess fails on either, so such a pane starts in the server's directory.
                     cwd: p.cwd.clone().filter(|c| std::path::Path::new(c).is_absolute() && std::path::Path::new(c).is_dir()),
-                    env: vec![],
+                    // The server's own environment dates from its start (after `wr update`, from the pane
+                    // that ran it): take PATH and the rest from the registry, as new tabs do.
+                    env: crate::pty::registry_env().unwrap_or_default(),
                     cols: 80,
                     rows: 24,
                     cell_w_px: 8,

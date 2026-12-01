@@ -303,6 +303,8 @@ fn json_roundtrip_restores_tree_and_spawns_fresh_shells() {
     };
     assert_eq!(spawn_of(p2).cwd.as_deref(), Some(work.as_str()));
     assert_eq!(spawn_of(p1).cmdline, "pwsh.exe");
+    // Not the server's own (possibly stale) PATH: the registry's, as a new tab gets.
+    assert!(spawn_of(p1).env.iter().any(|(k, v)| k.eq_ignore_ascii_case("path") && !v.is_empty()), "restored panes take PATH from the registry");
 }
 
 #[test]
