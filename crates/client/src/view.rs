@@ -86,7 +86,8 @@ impl SpawnCtx {
         SpawnOpts {
             cmdline: spawn_command(p, cwd, &self.scripts, c.shell_integration),
             cwd: process_cwd(p, cwd),
-            env: self.env.clone(),
+            // Re-read the registry per pane, as Windows Terminal does: installers often skip the WM_SETTINGCHANGE broadcast.
+            env: crate::app::registry_env().map_or_else(|| self.env.clone(), |fresh| crate::app::merge_env(&self.env, fresh)),
             cols: cells.0,
             rows: cells.1,
             cell_w_px: cell_px.0,
