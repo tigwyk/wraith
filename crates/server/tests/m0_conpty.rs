@@ -106,6 +106,19 @@ fn drop_kills_grandchildren() {
 }
 
 #[test]
+fn ctrl_c_interrupts_child_even_when_server_ignores_it() {
+    use windows::Win32::System::Console::SetConsoleCtrlHandler;
+    // The client starts the server with CREATE_NEW_PROCESS_GROUP, which makes it ignore Ctrl+C.
+    unsafe { SetConsoleCtrlHandler(None, true) }.unwrap();
+    let mut p = Pty::spawn("ping -n 60 127.0.0.1", None, &[], 80, 24).unwrap();
+    let mut r = p.take_reader();
+    thread::spawn(move || while r.read(&mut [0u8; 4096]).is_ok_and(|n| n > 0) {});
+    thread::sleep(Duration::from_secs(2));
+    p.write(b"\x03").unwrap();
+    assert!(wait_exit(&p, Duration::from_secs(5)).is_some(), "Ctrl+C did not stop the child");
+}
+
+#[test]
 fn resize_clamps_to_two_by_one() {
     assert_eq!(clamp_size(0, 0), (2, 1));
     assert_eq!(clamp_size(1, 5), (2, 5));
