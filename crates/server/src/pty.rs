@@ -8,7 +8,7 @@ use std::sync::OnceLock;
 
 use windows::Win32::Foundation::{CloseHandle, HANDLE, WAIT_OBJECT_0, WAIT_TIMEOUT};
 use windows::Win32::System::Console::{
-    COORD, ClosePseudoConsole, CreatePseudoConsole, HPCON, ResizePseudoConsole,
+    COORD, ClosePseudoConsole, CreatePseudoConsole, HPCON, ResizePseudoConsole, SetConsoleCtrlHandler,
 };
 use windows::Win32::System::JobObjects::{
     AssignProcessToJobObject, CreateJobObjectW, JOB_OBJECT_LIMIT_BREAKAWAY_OK, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
@@ -168,6 +168,9 @@ impl Pty {
         rows: u16,
     ) -> windows::core::Result<Pty> {
         unsafe {
+            // The client starts us with CREATE_NEW_PROCESS_GROUP, which makes us ignore Ctrl+C; children
+            // inherit that, so Ctrl+C would never stop a running command. Clear it before spawning.
+            let _ = SetConsoleCtrlHandler(None, false);
             let (mut in_read, mut in_write) = (HANDLE::default(), HANDLE::default());
             let (mut out_read, mut out_write) = (HANDLE::default(), HANDLE::default());
             CreatePipe(&mut in_read, &mut in_write, None, 0)?;
