@@ -42,3 +42,12 @@ fn sanitize_strips_controls_and_trims_200() {
     assert_eq!(sanitize(&long).chars().count(), 200);
     assert_eq!(sanitize("<b>x</b>"), "<b>x</b>", "kept as text, never markup");
 }
+
+#[test]
+fn oh_my_pi_and_pi_are_told_apart() {
+    assert_eq!(match_process(r"C:\Users\x\.bun\bin\omp.exe", "omp", &[]).as_deref(), Some("omp"));
+    let cmd = r"bun C:\Users\x\.bun\install\global\node_modules\@oh-my-pi\pi-coding-agent\src\cli.ts";
+    assert_eq!(match_process(r"C:\Users\x\.bun\bin\bun.exe", cmd, &[]).as_deref(), Some("omp"));
+    let pi = r"node C:\Users\x\node_modules\@earendil-works\pi-coding-agent\dist\cli.js";
+    assert_eq!(match_process(r"C:\nodejs\node.exe", pi, &[]).as_deref(), Some("pi"));
+}

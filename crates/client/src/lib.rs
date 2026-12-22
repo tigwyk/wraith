@@ -15,6 +15,7 @@ pub mod motion;
 pub mod new_tab_menu;
 pub mod paint;
 pub mod palette;
+pub mod paste;
 pub mod profiles;
 pub mod quick;
 pub mod selection;

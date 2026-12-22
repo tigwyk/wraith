@@ -2,9 +2,12 @@
 use std::time::{Duration, Instant};
 
 use windows::Win32::Foundation::{HANDLE, HGLOBAL, HWND};
-use windows::Win32::System::DataExchange::{CloseClipboard, EmptyClipboard, GetClipboardData, OpenClipboard, SetClipboardData};
-use windows::Win32::System::Memory::{GMEM_MOVEABLE, GlobalAlloc, GlobalLock, GlobalUnlock};
-use windows::Win32::System::Ole::CF_UNICODETEXT;
+use windows::Win32::System::DataExchange::{
+    CloseClipboard, EmptyClipboard, GetClipboardData, OpenClipboard, RegisterClipboardFormatW, SetClipboardData,
+};
+use windows::Win32::System::Memory::{GMEM_MOVEABLE, GlobalAlloc, GlobalLock, GlobalSize, GlobalUnlock};
+use windows::Win32::System::Ole::{CF_DIBV5, CF_HDROP, CF_UNICODETEXT};
+use windows::Win32::UI::Shell::{DragQueryFileW, HDROP};
 use wraith_proto::SelRange;
 
 #[derive(Debug, PartialEq, Eq)]
@@ -81,22 +84,82 @@ pub fn set_clipboard(hwnd: HWND, text: &str) {
     }
 }
 
-pub fn get_clipboard(hwnd: HWND) -> Option<String> {
+/// What the clipboard holds, in the order a paste prefers it.
+pub enum Clip {
+    Text(String),
+    /// Files copied in Explorer.
+    Files(Vec<String>),
+    /// An image as PNG; `None` when its bitmap layout can't be read.
+    Image(Option<Vec<u8>>),
+}
+
+pub fn read_clipboard(hwnd: HWND) -> Option<Clip> {
     unsafe {
         OpenClipboard(Some(hwnd)).ok()?;
-        let text = (|| {
-            let h = GetClipboardData(u32::from(CF_UNICODETEXT.0)).ok()?;
-            let mem = HGLOBAL(h.0);
-            let p = GlobalLock(mem) as *const u16;
-            if p.is_null() {
-                return None;
+        let clip = (|| {
+            if let Some(t) = text() {
+                return Some(Clip::Text(t));
             }
-            let len = (0..).take_while(|&i| *p.add(i) != 0).count();
-            let s = String::from_utf16_lossy(std::slice::from_raw_parts(p, len));
-            let _ = GlobalUnlock(mem);
-            Some(s)
+            let files = files();
+            if !files.is_empty() {
+                return Some(Clip::Files(files));
+            }
+            // Browsers and the Snipping Tool also offer a ready PNG, which keeps transparency.
+            let png = RegisterClipboardFormatW(windows::core::w!("PNG"));
+            if png != 0
+                && let Some(b) = bytes(png)
+            {
+                return Some(Clip::Image(Some(b)));
+            }
+            // Not CF_DIB: converted for another process, it has its masks twice and its last pixels cut off.
+            bytes(u32::from(CF_DIBV5.0)).map(|d| Clip::Image(crate::paste::dib_to_png(&d)))
         })();
         let _ = CloseClipboard();
-        text
+        clip
+    }
+}
+
+/// The clipboard's text. Call with the clipboard open.
+unsafe fn text() -> Option<String> {
+    unsafe {
+        let h = GetClipboardData(u32::from(CF_UNICODETEXT.0)).ok()?;
+        let mem = HGLOBAL(h.0);
+        let p = GlobalLock(mem) as *const u16;
+        if p.is_null() {
+            return None;
+        }
+        let len = (0..).take_while(|&i| *p.add(i) != 0).count();
+        let s = String::from_utf16_lossy(std::slice::from_raw_parts(p, len));
+        let _ = GlobalUnlock(mem);
+        Some(s)
+    }
+}
+
+/// Paths of files copied in Explorer. Call with the clipboard open.
+unsafe fn files() -> Vec<String> {
+    unsafe {
+        let Ok(h) = GetClipboardData(u32::from(CF_HDROP.0)) else { return Vec::new() };
+        let drop = HDROP(h.0);
+        (0..DragQueryFileW(drop, u32::MAX, None))
+            .map(|i| {
+                let mut buf = vec![0u16; DragQueryFileW(drop, i, None) as usize + 1];
+                let n = DragQueryFileW(drop, i, Some(&mut buf)) as usize;
+                String::from_utf16_lossy(&buf[..n])
+            })
+            .collect()
+    }
+}
+
+/// A clipboard format's raw bytes. Call with the clipboard open.
+unsafe fn bytes(format: u32) -> Option<Vec<u8>> {
+    unsafe {
+        let mem = HGLOBAL(GetClipboardData(format).ok()?.0);
+        let p = GlobalLock(mem) as *const u8;
+        if p.is_null() {
+            return None;
+        }
+        let b = std::slice::from_raw_parts(p, GlobalSize(mem)).to_vec();
+        let _ = GlobalUnlock(mem);
+        Some(b)
     }
 }

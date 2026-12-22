@@ -88,6 +88,20 @@ fn on_pty_write_receives_dsr_reply() {
 }
 
 #[test]
+fn alt_letter_sends_esc_prefix() {
+    use wraith_proto::{KeyAction, KeyCode, KeyEvent, Mods};
+    let t = term(80, 24);
+    let mut enc = key::Encoder::new().unwrap();
+    enc.set_options_from_terminal(&t);
+    let mut ev = key::Event::new().unwrap();
+    let e = KeyEvent { code: KeyCode::KeyV, mods: Mods(Mods::ALT), text: Some("v".into()), action: KeyAction::Press, composing: false, unshifted: None };
+    wraith_server::keymap::to_ghostty_key(&e, &mut ev);
+    let mut out = Vec::new();
+    enc.encode_to_vec(&ev, &mut out).unwrap();
+    assert_eq!(out, b"\x1bv");
+}
+
+#[test]
 fn ctrl_letter_reaches_kitty_keyboard_apps() {
     use wraith_proto::{KeyAction, KeyCode, KeyEvent, Mods};
     let mut t = term(80, 24);

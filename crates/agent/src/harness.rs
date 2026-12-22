@@ -39,6 +39,9 @@ static HARNESSES: LazyLock<Vec<Harness>> = LazyLock::new(|| {
         h("cursor-agent", "Cursor Agent", '▶', &["cursor-agent.exe"], r"(?i)cursor-agent", None),
         h("amp", "Amp", '⚡', &["amp.exe"], r"(?i)@sourcegraph[\\/]amp", None),
         h("goose", "Goose", '◈', &["goose.exe"], r"(?i)[\\/]goose(\.exe)?(\s|$)", None),
+        h("omp", "oh-my-pi", 'π', &["omp.exe"], r"(?i)oh-my-pi", None),
+        // After omp, whose package path also ends in pi-coding-agent.
+        h("pi", "pi", 'π', &["pi.exe"], r"(?i)pi-coding-agent", None),
     ]
 });
 
