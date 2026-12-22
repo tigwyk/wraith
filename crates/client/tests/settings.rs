@@ -17,7 +17,7 @@ fn view() -> SettingsView {
 }
 
 fn key(code: KeyCode) -> KeyEvent {
-    KeyEvent { code, mods: Mods(0), text: None, action: KeyAction::Press, composing: false }
+    KeyEvent { code, mods: Mods(0), text: None, action: KeyAction::Press, composing: false, unshifted: None }
 }
 
 fn shift(code: KeyCode) -> KeyEvent {

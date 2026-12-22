@@ -15,7 +15,7 @@ fn menu(n: usize, default: &str) -> NewTabMenu {
 }
 
 fn key(code: KeyCode, mods: u8) -> KeyEvent {
-    KeyEvent { code, mods: Mods(mods), text: None, action: KeyAction::Press, composing: false }
+    KeyEvent { code, mods: Mods(mods), text: None, action: KeyAction::Press, composing: false, unshifted: None }
 }
 
 const ANCHOR: Rect = Rect { x: 400, y: 0, w: 16, h: 26 };

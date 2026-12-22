@@ -232,7 +232,7 @@ fn exited_pane_restarts_on_enter() {
     let mut s = snap(10);
     s.panes[1].exit = Some(3);
     v.on_snapshot(s, &ctx());
-    let key = |code, action| KeyEvent { code, mods: Mods(0), text: None, action, composing: false };
+    let key = |code, action| KeyEvent { code, mods: Mods(0), text: None, action, composing: false, unshifted: None };
     assert_eq!(v.pane_exit(2), Some(3));
     assert_eq!(v.restart_key(&key(KeyCode::Enter, KeyAction::Press)), Some(cmd(2, PaneCmd::Restart)));
     assert_eq!(v.restart_key(&key(KeyCode::Enter, KeyAction::Release)), None);
@@ -633,11 +633,11 @@ fn releasing_off_any_target_moves_nothing() {
 use wraith_client::palette::Mode;
 
 fn key_text(code: KeyCode, text: &str) -> KeyEvent {
-    KeyEvent { code, mods: Mods(0), text: Some(text.into()), action: KeyAction::Press, composing: false }
+    KeyEvent { code, mods: Mods(0), text: Some(text.into()), action: KeyAction::Press, composing: false, unshifted: None }
 }
 
 fn key(code: KeyCode) -> KeyEvent {
-    KeyEvent { code, mods: Mods(0), text: None, action: KeyAction::Press, composing: false }
+    KeyEvent { code, mods: Mods(0), text: None, action: KeyAction::Press, composing: false, unshifted: None }
 }
 
 fn type_all(v: &mut WindowView, s: &str) {
@@ -889,7 +889,7 @@ fn find_keys_drive_search_cmds() {
     let t = |v: &mut WindowView, s: &str| v.find_key(&key_text(KeyCode::KeyA, s)).unwrap().msgs;
     assert_eq!(search_cmd(&t(&mut v, "a")), vec![(2, SearchCmd::Set("a".into()))], "search as you type");
     assert_eq!(search_cmd(&t(&mut v, "b")), vec![(2, SearchCmd::Set("ab".into()))]);
-    let k = |code| KeyEvent { code, mods: Mods(0), text: None, action: KeyAction::Press, composing: false };
+    let k = |code| KeyEvent { code, mods: Mods(0), text: None, action: KeyAction::Press, composing: false, unshifted: None };
     assert_eq!(search_cmd(&v.find_key(&k(KeyCode::Backspace)).unwrap().msgs), vec![(2, SearchCmd::Set("a".into()))]);
     assert_eq!(search_cmd(&v.find_key(&k(KeyCode::Enter)).unwrap().msgs), vec![(2, SearchCmd::Next)], "Enter: older");
     let shift_enter = KeyEvent { mods: Mods(Mods::SHIFT), ..k(KeyCode::Enter) };
@@ -902,7 +902,7 @@ fn esc_closes_find_and_clears() {
     v.on_snapshot(snap(10), &ctx());
     assert!(v.find_key(&key_text(KeyCode::KeyA, "a")).is_none(), "closed: keys go to the pane");
     v.action(Action::Find, &ctx());
-    let esc = KeyEvent { code: KeyCode::Escape, mods: Mods(0), text: None, action: KeyAction::Press, composing: false };
+    let esc = KeyEvent { code: KeyCode::Escape, mods: Mods(0), text: None, action: KeyAction::Press, composing: false, unshifted: None };
     assert_eq!(search_cmd(&v.find_key(&esc).unwrap().msgs), vec![(2, SearchCmd::Close)]);
     assert!(v.find().is_none());
 }

@@ -98,7 +98,7 @@ fn wait_text(h: &PaneHandle, needle: &str, timeout: Duration) -> bool {
 }
 
 fn key(code: KeyCode, text: Option<&str>) -> KeyEvent {
-    KeyEvent { code, mods: Mods(0), text: text.map(Into::into), action: KeyAction::Press, composing: false }
+    KeyEvent { code, mods: Mods(0), text: text.map(Into::into), action: KeyAction::Press, composing: false, unshifted: None }
 }
 
 fn waits(ev: Vec<PaneEvent>) -> impl Iterator<Item = Duration> {
