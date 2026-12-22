@@ -173,7 +173,7 @@ The server writes `%LOCALAPPDATA%\wraith\layout.json` (workspaces, tabs, pane tr
   - Title matching the harness's `ask_title` regex → `Ask`
   - OSC 133;D after an agent command → `Detached`
 - **M4 note:** the vendored Ghostty exposes these signals as callbacks (`on_desktop_notification`, `on_progress_report`, `on_semantic_prompt`), so no sidecar OSC parser is needed. It also provides **OSC 7501 program status** (`state=working|blocked|done|idle|error|clear`), which Wraith maps to Working / Ask / TurnEnd / Idle as a passive signal.
-- Built-in harness table (data in `agent` crate): `claude`, `codex`, `gemini`, `aider`, `opencode`, `copilot`, `cursor-agent`, `amp`, `goose`. Each entry: id, display name, icon, process matchers, `ask_title` regex.
+- Built-in harness table (data in `agent` crate): `claude`, `codex`, `gemini`, `aider`, `opencode`, `copilot`, `cursor-agent`, `amp`, `goose`, `omp`, `pi`. Each entry: id, display name, icon, process matchers, `ask_title` regex.
 
 ### 5.3 State engine
 
@@ -222,7 +222,7 @@ Attention rolls up pane → tab → workspace → window, as a max over children
 - `WM_KEYDOWN`/`WM_SYSKEYDOWN`/`WM_CHAR` with scancode and `ToUnicodeEx`. Compute the physical key + mods + produced text, and send it as an abstract `KeyEvent` that the server maps to `libghostty_vt::key::Event`.
 - IME via `ImmGetCompositionString`. The candidate window is positioned at the cursor, and the preedit text is drawn inline (in the palette and find bar it follows their query).
 - Mouse: client-side hit testing to the pane cell. When the terminal has mouse tracking on (from a `MouseTracking` pane event), forward it as `MouseEvent`. Otherwise handle selection locally against the pane's cell cache, and send `SetSelection` to the server for copying.
-- Clipboard: copy-on-select (`copy-on-select = true`), right-click paste (`right-click-action = paste|menu`). Paste goes through the server's paste-safety check, and a confirmation is shown for multi-line or unsafe paste.
+- Clipboard: copy-on-select (`copy-on-select = true`), right-click paste (`right-click-action = paste|menu`). Paste goes through the server's paste-safety check, and a confirmation is shown for multi-line or unsafe paste. Without text on the clipboard, copied files paste as their paths, and an image is saved as a PNG in `%TEMP%\wraith` and pastes as its path when an agent runs in the pane.
 
 ### 6.3 Always fast: performance rules
 

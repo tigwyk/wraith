@@ -35,7 +35,8 @@ Alacritty, as faithful as Ghostty, and native to Windows.
 - **Workspaces, tabs and splits.** Each workspace groups its own tabs. Panes
   split in any direction. The layout comes back after a restart.
 - **Coding agents that get your attention.** Wraith recognises Claude Code,
-  Codex, Gemini CLI, Aider, OpenCode, Copilot CLI, cursor-agent, Amp and Goose.
+  Codex, Gemini CLI, Aider, OpenCode, Copilot CLI, cursor-agent, Amp, Goose,
+  pi and oh-my-pi. Paste a screenshot into one and it gets the image's path.
   Each one gets an icon on its tab. When an agent in a hidden tab needs you,
   Wraith shows a toast, flashes the taskbar and badges the tab within a second.
 - **Inline images.** Photos and screenshots render in the terminal through the

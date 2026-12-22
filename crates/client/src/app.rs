@@ -49,7 +49,7 @@ use crate::gpu::{Gpu, SwapChain};
 use crate::grid::{Batch, DrawOpts, GridRenderer, Overlay, Pipeline, Quad};
 use crate::input::{Ime, ImeUpdate, KeyTranslator};
 pub use crate::selection::{SelAction, Selection};
-use crate::selection::{get_clipboard, set_clipboard};
+use crate::selection::{Clip, read_clipboard, set_clipboard};
 use crate::window::{Idle, LoopControl, WinMsg, Window, run_message_loop};
 
 /// Whether the window needs a composition swap chain: any opacity below 1 (spec §4.2).
@@ -801,8 +801,39 @@ impl App {
     }
 
     fn paste(&mut self) {
-        if let Some(t) = get_clipboard(self.win.hwnd()) {
-            self.send_focused(PaneCmd::Paste(t));
+        if let Some(pane) = self.view.focused()
+            && let Some(t) = self.paste_text(pane)
+        {
+            self.send_pane(pane, PaneCmd::Paste(t));
+        }
+    }
+
+    /// What a paste into `pane` sends: the clipboard's text, else copied files' paths, else a copied
+    /// image saved as a PNG and its path, when an agent runs in the pane (other programs can't use it).
+    fn paste_text(&mut self, pane: PaneId) -> Option<String> {
+        let clip = read_clipboard(self.win.hwnd())?;
+        let meta = self.view.snapshot().pane(pane);
+        let agent = meta.is_some_and(|m| m.agent.is_some());
+        let wsl = meta.is_some_and(|m| matches!(self.spawn_ctx.profile(Some(&m.profile)).kind, wraith_server::profile::ShellKind::Wsl { .. }));
+        let toast = |app: &mut Self, text: String| crate::reload::toast_text(app, "paste", text);
+        match clip {
+            Clip::Text(t) => Some(t),
+            Clip::Files(f) => Some(crate::paste::paths_text(&f, wsl)),
+            Clip::Image(_) if !agent => {
+                toast(self, "The clipboard holds an image; it pastes only into an agent".into());
+                None
+            }
+            Clip::Image(None) => {
+                toast(self, "Couldn't read the clipboard image".into());
+                None
+            }
+            Clip::Image(Some(png)) => match crate::paste::save_png(&std::env::temp_dir().join("wraith"), &png, std::time::SystemTime::now()) {
+                Ok(p) => Some(crate::paste::paths_text(&[p.display().to_string()], wsl)),
+                Err(e) => {
+                    toast(self, format!("Couldn't save the clipboard image: {e}"));
+                    None
+                }
+            },
         }
     }
 
@@ -1036,7 +1067,7 @@ impl App {
         let Some(pane) = pane else { return };
         let (copy_on_select, right_paste) = (self.config.copy_on_select, self.config.right_click_action == RightClick::Paste);
         let right_menu = self.config.right_click_action == RightClick::Menu;
-        let mut open_menu = false;
+        let (mut open_menu, mut paste) = (false, false);
         let look = self.view.look(pane);
         let (m, pad) = (self.fonts.get(look.font).metrics(), look.pad);
         let Some(pv) = self.view.panes.get_mut(&pane) else { return };
@@ -1086,17 +1117,16 @@ impl App {
                     out.push(PaneCmd::CopySelection);
                 }
             }
-            WM_RBUTTONDOWN if right_paste => {
-                if let Some(t) = get_clipboard(self.win.hwnd()) {
-                    out.push(PaneCmd::Paste(t));
-                }
-            }
+            WM_RBUTTONDOWN if right_paste => paste = true,
             // Only reached without mouse tracking: a program that tracks the mouse got the click above.
             WM_RBUTTONDOWN if right_menu => open_menu = true,
             _ => {}
         }
         for c in out {
             self.send_pane(pane, c);
+        }
+        if paste && let Some(t) = self.paste_text(pane) {
+            self.send_pane(pane, PaneCmd::Paste(t));
         }
         if open_menu {
             self.context_menu(pane, x, y);
