@@ -86,3 +86,18 @@ fn on_pty_write_receives_dsr_reply() {
     t.vt_write(b"\x1b[6n");
     assert_eq!(&*got.borrow(), b"\x1b[1;1R");
 }
+
+#[test]
+fn ctrl_letter_reaches_kitty_keyboard_apps() {
+    use wraith_proto::{KeyAction, KeyCode, KeyEvent, Mods};
+    let mut t = term(80, 24);
+    t.vt_write(b"\x1b[>7u"); // What pi asks for.
+    let mut enc = key::Encoder::new().unwrap();
+    enc.set_options_from_terminal(&t);
+    let mut ev = key::Event::new().unwrap();
+    let e = KeyEvent { code: KeyCode::KeyS, mods: Mods(Mods::CTRL), text: None, action: KeyAction::Press, composing: false, unshifted: Some('s') };
+    wraith_server::keymap::to_ghostty_key(&e, &mut ev);
+    let mut out = Vec::new();
+    enc.encode_to_vec(&ev, &mut out).unwrap();
+    assert_eq!(out, b"\x1b[115;5u");
+}

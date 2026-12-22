@@ -109,7 +109,7 @@ fn repeat_and_release() {
     let us = Layout::load("00000409");
     let mut t = KeyTranslator::default();
     assert_eq!(t.on_keydown(VK_A, 0x1E, false, true, &state(&[]), us.hkl).unwrap().action, KeyAction::Repeat);
-    let up = t.on_keyup(VK_A, 0x1E, false, &state(&[]));
+    let up = t.on_keyup(VK_A, 0x1E, false, &state(&[]), us.hkl);
     assert_eq!((up.code, up.action, up.text), (KeyCode::KeyA, KeyAction::Release, None));
 }
 
@@ -178,4 +178,30 @@ fn commit_with_ongoing_composition_keeps_the_rest() {
     assert_eq!(ime.preedit(), "");
     assert_eq!(ime.compose(None, Some("か".into())), ImeUpdate::Preedit("か".into()));
     assert_eq!(ime.compose(None, None), ImeUpdate::None);
+}
+
+#[test]
+fn unshifted_char_follows_the_layout_and_ignores_modifiers() {
+    let ctrl_shift = state(&[VK_CONTROL, VK_LCONTROL, VK_SHIFT]);
+    let mut t = KeyTranslator::default();
+    {
+        let us = Layout::load("00000409");
+        assert_eq!(t.on_keydown(0x53, 0x1F, false, false, &ctrl_shift, us.hkl).unwrap().unshifted, Some('s'));
+        assert_eq!(t.on_keyup(0x53, 0x1F, false, &ctrl_shift, us.hkl).unshifted, Some('s'));
+        assert_eq!(t.on_keydown(0x1B, 0x01, false, false, &state(&[]), us.hkl).unwrap().unshifted, None, "Escape has no character");
+    }
+    // AZERTY: the physical Q key is A.
+    let fr = Layout::load("0000040c");
+    let e = t.on_keydown(VK_A, 0x10, false, false, &ctrl_shift, fr.hkl).unwrap();
+    assert_eq!((e.code, e.unshifted), (KeyCode::KeyQ, Some('a')));
+}
+
+#[test]
+fn dead_key_release_keeps_the_dead_key() {
+    let de = Layout::load("00000407");
+    let mut t = KeyTranslator::default();
+    assert!(t.on_keydown(VK_OEM_6.0, 0x0D, false, false, &state(&[]), de.hkl).is_none());
+    t.on_keyup(VK_OEM_6.0, 0x0D, false, &state(&[]), de.hkl);
+    let e = t.on_keydown(VK_E, 0x12, false, false, &state(&[]), de.hkl).unwrap();
+    assert_eq!((e.text.as_deref(), e.unshifted), (Some("é"), Some('e')));
 }

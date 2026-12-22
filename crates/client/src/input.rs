@@ -43,15 +43,26 @@ fn mods(s: &[u8; 256]) -> Mods {
 }
 
 /// Text `vk` produces with `state` on `hkl`. `Err(())` = a dead key was stored for the next key.
-fn to_unicode(vk: u16, scancode: u16, state: &[u8; 256], hkl: HKL) -> Result<Option<String>, ()> {
+///
+/// Flags 0 lets the kernel keep dead-key state (we are its only caller, no TranslateMessage);
+/// `KEEP_DEAD_KEYS` leaves that state alone.
+fn to_unicode(vk: u16, scancode: u16, state: &[u8; 256], flags: u32, hkl: HKL) -> Result<Option<String>, ()> {
     let mut buf = [0u16; 8];
-    // Flags 0: let the kernel keep dead-key state; we are its only caller (no TranslateMessage).
-    let n = unsafe { ToUnicodeEx(u32::from(vk), u32::from(scancode), state, &mut buf, 0, Some(hkl)) };
+    let n = unsafe { ToUnicodeEx(u32::from(vk), u32::from(scancode), state, &mut buf, flags, Some(hkl)) };
     match n {
         n if n < 0 => Err(()),
         0 => Ok(None),
         n => Ok(Some(String::from_utf16_lossy(&buf[..n as usize]))),
     }
+}
+
+const KEEP_DEAD_KEYS: u32 = 1 << 2;
+
+/// The one printable character `vk` gives with no modifiers.
+fn unshifted(vk: u16, scancode: u16, hkl: HKL) -> Option<char> {
+    let text = to_unicode(vk, scancode, &[0; 256], KEEP_DEAD_KEYS, hkl).ok()??;
+    let mut chars = text.chars();
+    chars.next().filter(|c| !c.is_control() && chars.next().is_none())
 }
 
 impl KeyTranslator {
@@ -64,7 +75,7 @@ impl KeyTranslator {
         let mut m = mods(state);
         // Windows reports AltGr as LCtrl + RAlt.
         let altgr = down(state, VK_RMENU.0) && down(state, VK_LCONTROL.0);
-        let text = match to_unicode(vk, scancode, state, hkl) {
+        let text = match to_unicode(vk, scancode, state, 0, hkl) {
             Err(()) => return None,
             Ok(t) => t,
         };
@@ -78,11 +89,11 @@ impl KeyTranslator {
             Some(_) if m.has(Mods::CTRL) => None,
             t => t,
         };
-        Some(KeyEvent { code, mods: m, text, action: if repeat { KeyAction::Repeat } else { KeyAction::Press }, composing: false })
+        Some(KeyEvent { code, mods: m, text, action: if repeat { KeyAction::Repeat } else { KeyAction::Press }, composing: false, unshifted: unshifted(vk, scancode, hkl) })
     }
 
-    pub fn on_keyup(&mut self, _vk: u16, scancode: u16, extended: bool, state: &[u8; 256]) -> KeyEvent {
-        KeyEvent { code: scancode_to_code(scancode, extended), mods: mods(state), text: None, action: KeyAction::Release, composing: false }
+    pub fn on_keyup(&mut self, vk: u16, scancode: u16, extended: bool, state: &[u8; 256], hkl: HKL) -> KeyEvent {
+        KeyEvent { code: scancode_to_code(scancode, extended), mods: mods(state), text: None, action: KeyAction::Release, composing: false, unshifted: unshifted(vk, scancode, hkl) }
     }
 }
 

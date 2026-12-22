@@ -1190,7 +1190,8 @@ impl App {
                     unsafe {
                         let _ = GetKeyboardState(&mut state);
                     }
-                    let ev = self.keys.on_keyup(wparam.0 as u16, ((lparam.0 >> 16) & 0xff) as u16, (lparam.0 >> 24) & 1 == 1, &state);
+                    let hkl = unsafe { GetKeyboardLayout(0) };
+                    let ev = self.keys.on_keyup(wparam.0 as u16, ((lparam.0 >> 16) & 0xff) as u16, (lparam.0 >> 24) & 1 == 1, &state, hkl);
                     self.on_key(ev);
                     return Some(LRESULT(0));
                 }

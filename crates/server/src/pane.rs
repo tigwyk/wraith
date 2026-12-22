@@ -423,7 +423,7 @@ impl Pane {
                 WheelAction::Arrows { up, count } => {
                     let code = if up { KeyCode::ArrowUp } else { KeyCode::ArrowDown };
                     for _ in 0..count {
-                        let ev = KeyEvent { code, mods: Mods(0), text: None, action: KeyAction::Press, composing: false };
+                        let ev = KeyEvent { code, mods: Mods(0), text: None, action: KeyAction::Press, composing: false, unshifted: None };
                         self.handle(sent, PaneCmd::Key(ev));
                     }
                     return;

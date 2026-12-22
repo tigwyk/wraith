@@ -12,6 +12,8 @@ pub fn to_ghostty_key(e: &KeyEvent, ev: &mut key::Event<'_>) {
             KeyAction::Release => key::Action::Release,
         })
         .set_composing(e.composing)
+        // Always set: `ev` is reused, and '\0' means none.
+        .set_unshifted_codepoint(e.unshifted.unwrap_or('\0'))
         // Control characters must not be passed as text; the encoder derives them from key + mods.
         .set_utf8(e.text.as_deref().filter(|t| !t.chars().any(char::is_control)));
 }

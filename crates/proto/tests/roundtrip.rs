@@ -37,6 +37,7 @@ fn roundtrip_all_types() {
         text: Some("A".into()),
         action: KeyAction::Repeat,
         composing: false,
+        unshifted: Some('a'),
     });
     rt(MouseEvent { x_px: 10.5, y_px: 3.25, button: Some(MouseButton::WheelUp), action: MouseAction::Press, mods: Mods(Mods::ALT) });
     rt(Color::Default);

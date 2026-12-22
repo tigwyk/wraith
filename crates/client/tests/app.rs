@@ -35,7 +35,7 @@ fn pixel_to_cell_edges() {
 }
 
 fn key(code: KeyCode, mods: u8) -> KeyEvent {
-    KeyEvent { code, mods: Mods(mods), text: None, action: KeyAction::Press, composing: false }
+    KeyEvent { code, mods: Mods(mods), text: None, action: KeyAction::Press, composing: false, unshifted: None }
 }
 
 #[test]

@@ -9,6 +9,8 @@ pub struct KeyEvent {
     pub text: Option<String>,
     pub action: KeyAction,
     pub composing: bool,
+    /// Character the key gives on the active layout with no modifiers; the Kitty keyboard protocol names keys by it.
+    pub unshifted: Option<char>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
