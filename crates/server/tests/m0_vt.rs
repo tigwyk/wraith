@@ -115,3 +115,29 @@ fn ctrl_letter_reaches_kitty_keyboard_apps() {
     enc.encode_to_vec(&ev, &mut out).unwrap();
     assert_eq!(out, b"\x1b[115;5u");
 }
+
+#[test]
+fn shifted_text_reaches_kitty_keyboard_apps() {
+    use wraith_proto::{KeyAction, KeyCode, KeyEvent, Mods};
+    let mut t = term(80, 24);
+    t.vt_write(b"\x1b[>7u");
+    let mut enc = key::Encoder::new().unwrap();
+    enc.set_options_from_terminal(&t);
+    let mut ev = key::Event::new().unwrap(); // Reused, as the pane does.
+    let caps = Mods::SHIFT | Mods::CAPS;
+    for (code, mods, text, unshifted, want) in [
+        (KeyCode::KeyA, Mods::SHIFT, Some("A"), Some('a'), "A"),
+        (KeyCode::KeyA, caps, Some("a"), Some('a'), "a"),
+        (KeyCode::Digit1, Mods::SHIFT, Some("!"), Some('1'), "!"),
+        // Shift still counts where it did not make text.
+        (KeyCode::Enter, Mods::SHIFT, None, None, "\x1b[13;2u"),
+        (KeyCode::KeyS, Mods::CTRL | Mods::SHIFT, None, Some('s'), "\x1b[115;6u"),
+        (KeyCode::KeyA, Mods::ALT | Mods::SHIFT, Some("A"), Some('a'), "\x1b[97:65;4u"),
+    ] {
+        let e = KeyEvent { code, mods: Mods(mods), text: text.map(Into::into), action: KeyAction::Press, composing: false, unshifted };
+        wraith_server::keymap::to_ghostty_key(&e, &mut ev);
+        let mut out = Vec::new();
+        enc.encode_to_vec(&ev, &mut out).unwrap();
+        assert_eq!(String::from_utf8(out).unwrap(), want, "{e:?}");
+    }
+}
