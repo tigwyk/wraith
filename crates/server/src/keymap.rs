@@ -6,6 +6,8 @@ use wraith_proto::{KeyAction, KeyCode, KeyEvent, Mods};
 pub fn to_ghostty_key(e: &KeyEvent, ev: &mut key::Event<'_>) {
     ev.set_key(code(e.code))
         .set_mods(mods(e.mods))
+        // Shift went into making the text (the encoder ignores this without text); else Kitty apps get Shift+a, not "A".
+        .set_consumed_mods(key::Mods::SHIFT)
         .set_action(match e.action {
             KeyAction::Press => key::Action::Press,
             KeyAction::Repeat => key::Action::Repeat,
